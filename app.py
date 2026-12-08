@@ -122,10 +122,20 @@ elif page == "Model comparison":
                                 "fit_time_s": "Fit time (s)"})
     st.dataframe(show.style.format({c: "{:.4f}" for c in ["F1", "F1 std", "ROC-AUC", "PR-AUC", "Accuracy",
                                                           "Precision", "Recall"]} | {"Fit time (s)": "{:.1f}"})
-                 .highlight_max(subset=["F1", "ROC-AUC", "PR-AUC"], color="#d4edda"),
+                 .highlight_max(subset=["F1", "ROC-AUC", "PR-AUC"], props="background-color: #1e7b4f; color: white; font-weight: bold"),
                  width="stretch", hide_index=True)
     chart = comp[comp.model != "Baseline (majority class)"].set_index("model")[["f1", "roc_auc", "pr_auc"]]
-    st.bar_chart(chart.sort_values("f1"), horizontal=True, stack=False, height=420)
+    chart = chart.rename(columns={"f1": "F1", "roc_auc": "ROC-AUC", "pr_auc": "PR-AUC"}).sort_values("F1")
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    y = np.arange(len(chart))
+    for i, (col, colour) in enumerate([("F1", "#4c72b0"), ("PR-AUC", "#55a868"), ("ROC-AUC", "#dd8452")]):
+        ax.barh(y + (i - 1) * 0.27, chart[col], height=0.27, label=col, color=colour)
+    ax.set_yticks(y, chart.index)
+    ax.set_xlim(0.55, 0.95)
+    ax.set_xlabel("5-fold cross-validation score")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, frameon=False)
+    ax.grid(axis="x", alpha=0.3)
+    st.pyplot(fig)
     st.caption("Gradient-boosted trees perform best: income depends on interactions and thresholds "
                "(e.g. capital gain > 0) that tree ensembles capture without manual feature engineering.")
 
